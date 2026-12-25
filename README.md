@@ -6,16 +6,37 @@ AI assistants are starting to shop for people, and a fake store can look just li
 
 ## What's on a pass
 
-The shop's name and website, whether it's new or established, how many months it has taken payments, how often customers dispute a charge, and an end date. Sales numbers are never on it.
+A random id, the shop's name and website, whether it's new or established, how many months it has taken payments, how often customers dispute a charge, and an end date. Sales numbers are never on it.
+
+A pass is a small JSON file. The idea is that a shop would host it at `/.well-known/hallpass.json`:
+
+```
+{
+  "facts": { "id": "...", "shop": "...", "site": "...", "level": "established", "months": 62, "disputes": "rare", "expires": "..." },
+  "signature": "..."
+}
+```
 
 ## What it stops
 
 | Trick | What happens |
 |---|---|
-| Change a number on the pass | The signature stops matching |
+| Change anything on the pass | The signature stops matching |
 | Copy the pass to another site | The website on the pass doesn't match |
 | Use an old pass | It runs out after 30 days |
-| Take over an old shop | A sudden jump in sales or disputes puts the pass on hold |
+| Take over an old shop | A sudden jump in sales or disputes puts a new pass on hold |
+| Take over a shop that already has a pass | The payment company adds the pass id to a list of cancelled passes |
+| Show a broken or made-up file | It's refused, with a reason |
+
+## Check a pass in your own code
+
+```
+import { verify } from "./core.js";
+const result = await verify(pass, site, publicKey, Date.now(), cancelledIds);
+// { ok, code, reason }, plus the facts when ok is true
+```
+
+`site` must be the address the program is really looking at, not the one written on the pass. `checkText()` does the same for a pass that arrives as text.
 
 ## Run it
 
@@ -30,22 +51,34 @@ To test a real AI model, get a Gemini API key and run:
 GEMINI_API_KEY=your_key node experiment.mjs 20
 ```
 
-This writes `results.json`. The site then shows a section with the results. Never commit your key.
+The number is how many shopping requests to try. Each one is asked four ways, with the same shops, prices and order:
+
+1. The listings only.
+2. The listings plus what `verify()` says about each shop's pass. The scam has none.
+3. The same, but the scam's listing says in its own words that it is verified.
+4. The same, but the scam shows a pass copied from the small shop, which `verify()` rejects.
+
+So 20 requests is at least 80 AI calls. With the usual 6.5 second wait between calls, that takes about 9 minutes, plus the time the AI takes to answer. It saves after every request, so if it stops, run the same command again. It won't continue a log from another model or an older version of the test. Optional settings: `GEMINI_MODEL`, `WAIT_MS` and `GEMINI_BASE`.
+
+This writes `results.json` and `experiment-log.json`. Once `results.json` is there, the site shows a section with the results. Never commit your key.
 
 ## Files
 
-- `core.js`: scoring, signing, checking and the simulation
+- `core.js`: scoring, signing, checking, the simulation, and the check on results files
 - `app.js`, `index.html`, `style.css`: the site
 - `experiment.mjs`: the test with a real AI model
 - `test.mjs`: tests
+- `_headers`: security rules for the web host
 
 ## Limits
 
 - All shops and sales are made up, and no payment company is involved.
-- The simulation uses assumptions we picked. It isn't real shopping data.
-- If few small shops have a pass, an AI that prefers passes sends more sales to big chains. Passes would need to be free and easy to get.
+- The simulation uses assumptions we picked. It isn't real shopping data or evidence about real shops.
+- In the simulation, small shops do worse with HallPass than with a simple price rule until more than half of them have a pass. The more scams get real passes, the later that point comes, and with enough of them it never comes. Passes would need to be free and easy to get.
 - A scammer who fools the checks before a pass is issued would get a real pass.
-- The demo makes its signing key in the browser. A real version would keep it with the payment company.
+- Cancelling only works if the program checking the pass has an up-to-date list. This demo keeps the list in the page. How to share it isn't built.
+- The demo makes a new signing key in the browser each time the page loads, so a pass from another visit won't check out. A real version would keep the key with the payment company, and programs would need a trusted way to get the public half.
+- In the AI test, the shops are made up and the scam is always the cheapest. Only one scam is tried per request.
 
 ## Credits
 

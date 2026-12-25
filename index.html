@@ -12,7 +12,7 @@
 <body>
 <header class="wrap top">
   <a class="brand" href="#shop">HallPass</a>
-  <nav aria-label="Sections"><a href="#break">Break a pass</a><a href="#limits">Where it fails</a></nav>
+  <nav aria-label="Sections"><a href="#break">Break a pass</a><a href="#check">Check a pass</a><a href="#limits">Where it fails</a></nav>
 </header>
 
 <main>
@@ -46,32 +46,80 @@
       </div>
       <div>
         <h3>What the AI sees</h3>
-        <div id="slip" class="slip" aria-live="polite"></div>
+        <div id="slip" class="slip">
+          <div id="slipFacts"></div>
+          <p id="stamp" class="stamp" aria-live="polite"></p>
+        </div>
         <div id="attacks" class="attacks"></div>
       </div>
     </div>
   </div>
 </section>
 
-<section id="limits" class="wrap">
-  <h2>Where it works, and where it doesn’t</h2>
-  <p class="lead">Three rule-based shoppers each visit the same 1,000 made-up markets. Every market has one big chain, three honest small shops and one scam. Move the sliders to change the odds.</p>
-  <div class="sliders">
-    <label>Small shops that have a pass <output id="adoptionOut"></output><input id="adoption" type="range" min="0" max="100" step="5" value="60"></label>
-    <label>Scams that got a real pass somehow <output id="fooledOut"></output><input id="fooled" type="range" min="0" max="50" step="5" value="5"></label>
+<section id="check" class="wrap">
+  <h2>Check a pass from another program</h2>
+  <p class="lead">A pass is a small file the shop puts on its own website. Any shopping app can read it and check it in a few lines.</p>
+  <div class="bench">
+    <div>
+      <h3>The file on the shop’s site</h3>
+      <p id="filePath" class="path"></p>
+      <pre id="file" class="code" tabindex="0" aria-label="The pass file"></pre>
+      <button type="button" id="copy" class="action">Copy this pass</button>
+      <span id="copied" class="copied" role="status"></span>
+      <h3 class="gap">What a shopping app would run, with <code>verify</code> from core.js</h3>
+      <pre class="code" tabindex="0" aria-label="Example code">const file = await fetch(`https://${site}/.well-known/hallpass.json`);
+const pass = await file.json();
+const result = await verify(pass, site, companyKey, Date.now(), cancelledIds);
+if (!result.ok) console.log(result.reason);</pre>
+    </div>
+    <form id="checker" novalidate>
+      <h3>Try it yourself</h3>
+      <label for="pasted">Paste a pass</label>
+      <textarea id="pasted" class="code" rows="10" spellcheck="false" autocomplete="off"></textarea>
+      <label for="where">Address of the site showing it</label>
+      <input id="where" type="text" inputmode="url" spellcheck="false" autocapitalize="off" autocomplete="off">
+      <button type="submit" class="action">Check it</button>
+      <p id="checked" class="checked" aria-live="polite"></p>
+      <p class="note">This demo makes a new signing key each time the page loads, so a pass from an earlier visit won’t check out.</p>
+    </form>
   </div>
-  <ul class="key"><li class="small">Honest small shop</li><li class="chain">Big chain</li><li class="scam">Scam</li></ul>
-  <div id="results" class="results"></div>
-  <p id="finding" class="finding" aria-live="polite"></p>
-  <p class="note">These are assumptions we chose, not real shopping data. They show how the idea behaves, not how often scams happen.</p>
 </section>
 
-<section id="real" class="band" hidden>
+<section id="limits" class="band">
+<div class="wrap">
+  <h2>Where it works, and where it doesn’t</h2>
+  <p class="lead">This is a simulation. Rule-based shoppers visit the same 20,000 made-up markets. Every market has one big chain, three honest small shops and one scam. Move the sliders to change the odds.</p>
+  <div class="sliders">
+    <label>Small shops that have a pass <output id="adoptionOut"></output><input id="adoption" type="range" min="0" max="100" step="5" value="40"></label>
+    <label>Scams that got a real pass somehow <output id="fooledOut"></output><input id="fooled" type="range" min="0" max="50" step="5" value="5"></label>
+  </div>
+  <div class="bench">
+    <figure>
+      <figcaption><h3>How often an honest small shop gets the sale</h3></figcaption>
+      <div id="chart" class="chart" role="img"></div>
+      <p class="note">Simulated. The yellow dot is where your first slider is.</p>
+      <details><summary>See the numbers</summary><table>
+        <thead><tr><th scope="col">Small shops with a pass</th><th scope="col">HallPass shopper</th><th scope="col">Price rule shopper</th></tr></thead>
+        <tbody id="numbers"></tbody>
+      </table></details>
+    </figure>
+    <div>
+      <h3>Who gets the sale at your settings</h3>
+      <ul class="key"><li class="small">Honest small shop</li><li class="chain">Big chain</li><li class="scam">Scam</li></ul>
+      <div id="results"></div>
+    </div>
+  </div>
+  <p id="finding" class="finding" aria-live="polite"></p>
+  <p class="note">These are assumptions we chose, not real shopping data. They show how the idea behaves, not how often scams happen.</p>
+</div>
+</section>
+
+<section id="real" hidden>
   <div class="wrap">
     <h2>What a real AI model did</h2>
     <p id="realText" class="lead"></p>
     <ul class="key"><li class="small">Honest small shop</li><li class="chain">Big chain</li><li class="scam">Scam</li></ul>
-    <div id="realResults" class="results"></div>
+    <div id="realResults"></div>
     <p class="note" id="realNote"></p>
   </div>
 </section>
