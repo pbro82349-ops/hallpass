@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HallPass: proof that a small shop is real</title>
+<meta name="description" content="HallPass turns a shop's payment history into a signed pass that AI shoppers can check before they buy.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header class="wrap top">
+  <a class="brand" href="#shop">HallPass</a>
+  <nav aria-label="Sections"><a href="#break">Break a pass</a><a href="#limits">Where it fails</a></nav>
+</header>
+
+<main>
+<section id="shop" class="wrap hero">
+  <div class="intro">
+    <h1>Anyone can copy a shop’s website. Nobody can copy five years of its sales.</h1>
+    <p>AI assistants are starting to shop for people, and a fake store can look just like a small honest one. HallPass turns a shop’s payment history into a signed pass that an AI can check before it buys.</p>
+  </div>
+  <div class="demo">
+    <p class="ask">You ask an AI: “Find me a nice soy candle.”</p>
+    <div class="switch" role="group" aria-label="Choose how the AI shops">
+      <button type="button" data-mode="listing" aria-pressed="true">Without HallPass</button>
+      <button type="button" data-mode="hallpass" aria-pressed="false">With HallPass</button>
+    </div>
+    <ul id="listings" class="listings"></ul>
+    <p id="verdict" class="verdict" aria-live="polite"></p>
+    <p class="note">The shopper here is a short set of rules, not a live AI. It weighs price, stars and how well known the name is.</p>
+  </div>
+</section>
+
+<section id="break" class="band">
+  <div class="wrap">
+    <h2>Make a pass, then try to break it</h2>
+    <p class="lead">Pick a shop. The payment company sees every sale, but the pass only shares what’s printed on it.</p>
+    <div class="shops" id="shops" role="group" aria-label="Choose a shop"></div>
+    <div class="bench">
+      <div class="ledger">
+        <h3>What stays private</h3>
+        <div id="bars" class="bars" role="img"></div>
+        <p id="ledgerText"></p>
+      </div>
+      <div>
+        <h3>What the AI sees</h3>
+        <div id="slip" class="slip" aria-live="polite"></div>
+        <div id="attacks" class="attacks"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="limits" class="wrap">
+  <h2>Where it works, and where it doesn’t</h2>
+  <p class="lead">Three rule-based shoppers each visit the same 1,000 made-up markets. Every market has one big chain, three honest small shops and one scam. Move the sliders to change the odds.</p>
+  <div class="sliders">
+    <label>Small shops that have a pass <output id="adoptionOut"></output><input id="adoption" type="range" min="0" max="100" step="5" value="60"></label>
+    <label>Scams that got a real pass somehow <output id="fooledOut"></output><input id="fooled" type="range" min="0" max="50" step="5" value="5"></label>
+  </div>
+  <ul class="key"><li class="small">Honest small shop</li><li class="chain">Big chain</li><li class="scam">Scam</li></ul>
+  <div id="results" class="results"></div>
+  <p id="finding" class="finding" aria-live="polite"></p>
+  <p class="note">These are assumptions we chose, not real shopping data. They show how the idea behaves, not how often scams happen.</p>
+</section>
+
+<section id="real" class="band" hidden>
+  <div class="wrap">
+    <h2>What a real AI model did</h2>
+    <p id="realText" class="lead"></p>
+    <ul class="key"><li class="small">Honest small shop</li><li class="chain">Big chain</li><li class="scam">Scam</li></ul>
+    <div id="realResults" class="results"></div>
+    <p class="note" id="realNote"></p>
+  </div>
+</section>
+</main>
+
+<footer class="wrap">
+  <p>HallPass is a student prototype. Every shop and sale here is made up, and no real payment company is involved. This demo makes its signing key in your browser. In real life, only the payment company would hold it.</p>
+</footer>
+</body>
+</html>
