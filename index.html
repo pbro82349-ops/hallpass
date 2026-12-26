@@ -6,127 +6,178 @@
 <title>HallPass: proof that a small shop is real</title>
 <meta name="description" content="HallPass turns a shop's payment history into a signed pass that AI shoppers can check before they buy.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/besley.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <script type="module" src="app.js"></script>
 </head>
 <body>
-<header class="wrap top">
-  <a class="brand" href="#shop">HallPass</a>
-  <nav aria-label="Sections"><a href="#break">Break a pass</a><a href="#check">Check a pass</a><a href="#limits">Where it fails</a></nav>
-</header>
-
 <main>
-<section id="shop" class="wrap hero">
-  <div class="intro">
-    <h1>Anyone can copy a shop’s website. Nobody can copy five years of its sales.</h1>
-    <p>AI assistants are starting to shop for people, and a fake store can look just like a small honest one. HallPass turns a shop’s payment history into a signed pass that an AI can check before it buys.</p>
+<section id="shop" class="hero">
+  <div id="stage" class="stage" aria-hidden="true">
+    <div class="shade"></div>
   </div>
-  <div class="demo">
-    <p class="ask">You ask an AI: “Find me a nice soy candle.”</p>
-    <div class="switch" role="group" aria-label="Choose how the AI shops">
-      <button type="button" data-mode="listing" aria-pressed="true">Without HallPass</button>
-      <button type="button" data-mode="hallpass" aria-pressed="false">With HallPass</button>
+  <header class="wrap top">
+    <a class="brand" href="#shop">HallPass</a>
+    <nav aria-label="Sections"><a href="#break">Break a pass</a><a href="#check">Check a pass</a><a href="#limits">Where it fails</a></nav>
+  </header>
+  <div class="wrap intro">
+    <h1>Anyone can copy a shop’s website. Nobody can copy five years of its sales.</h1>
+    <p class="pitch">HallPass turns a shop’s payment history into a signed pass that an AI can check before it buys.</p>
+  </div>
+  <div id="ground" class="wrap ground"></div>
+  <div class="wrap demo">
+    <div class="ask">
+      <p>You ask an AI: “Find me a nice soy candle.”</p>
+      <div class="switch" role="group" aria-label="Choose how the AI shops">
+        <button type="button" data-mode="listing" aria-pressed="true">Without HallPass</button>
+        <button type="button" data-mode="hallpass" aria-pressed="false">With HallPass</button>
+      </div>
+      <p id="verdict" class="verdict" aria-live="polite"></p>
     </div>
-    <ul id="listings" class="listings"></ul>
-    <p id="verdict" class="verdict" aria-live="polite"></p>
-    <p class="note">The shopper here is a short set of rules, not a live AI. It weighs price, stars and how well known the name is.</p>
+    <div class="counter">
+      <span id="flag" class="flag" aria-hidden="true">The AI buys here</span>
+      <ul id="listings" class="listings"></ul>
+    </div>
   </div>
 </section>
 
-<section id="break" class="band">
-  <div class="wrap">
+<section id="break" class="desk">
+  <div class="wrap desk-top">
     <h2>Make a pass, then try to break it</h2>
-    <p class="lead">Pick a shop. The payment company sees every sale, but the pass only shares what’s printed on it.</p>
-    <div class="shops" id="shops" role="group" aria-label="Choose a shop"></div>
-    <div class="bench">
-      <div class="ledger">
+    <p class="lead">AI assistants are starting to shop for people, and a fake store can look just like a small honest one. Pick a shop. The payment company sees every sale, but the pass only shares what’s printed on it.</p>
+    <p class="note">The candle shopper above is a short set of rules, not a live AI. It weighs price, stars and how well known the name is.</p>
+  </div>
+  <div class="wrap shops" id="shops" role="group" aria-label="Choose a shop"></div>
+  <div class="ledger">
+    <div class="wrap ledger-in">
+      <div class="ledger-words">
         <h3>What stays private</h3>
-        <div id="bars" class="bars" role="img"></div>
         <p id="ledgerText"></p>
       </div>
-      <div>
-        <h3>What the AI sees</h3>
-        <div id="slip" class="slip">
-          <div id="slipFacts"></div>
+      <div id="bars" class="bars" role="img"></div>
+    </div>
+  </div>
+  <div class="wrap bench">
+    <div class="tray">
+      <h3 class="tray-name">What the AI sees</h3>
+      <div class="original" aria-hidden="true"></div>
+      <div id="slip" class="slip">
+        <div id="slipFacts" class="front"></div>
+        <div class="stub">
+          <div id="signed" class="signed" aria-hidden="true"></div>
           <p id="stamp" class="stamp" aria-live="polite"></p>
         </div>
-        <div id="attacks" class="attacks"></div>
+        <span class="rubber" aria-hidden="true">Cancelled</span>
       </div>
     </div>
+    <div id="attacks" class="attacks"></div>
   </div>
 </section>
 
-<section id="check" class="wrap">
-  <h2>Check a pass from another program</h2>
-  <p class="lead">A pass is a small file the shop puts on its own website. Any shopping app can read it and check it in a few lines.</p>
-  <div class="bench">
-    <div>
-      <h3>The file on the shop’s site</h3>
-      <p id="filePath" class="path"></p>
-      <pre id="file" class="code" tabindex="0" aria-label="The pass file"></pre>
-      <button type="button" id="copy" class="action">Copy this pass</button>
-      <span id="copied" class="copied" role="status"></span>
-      <h3 class="gap">What a shopping app would run, with <code>verify</code> from core.js</h3>
+<section id="check" class="shopfront">
+  <div class="awning" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="check-top">
+      <h2>Check a pass from another program</h2>
+      <p class="lead">A pass is a small file the shop puts on its own website. Any shopping app can read it and check it in a few lines.</p>
+    </div>
+    <div class="bench">
+      <div class="roll">
+        <h3>The file on the shop’s site</h3>
+        <p id="filePath" class="path"></p>
+        <pre id="file" class="code" tabindex="0" aria-label="The pass file"></pre>
+        <button type="button" id="copy" class="action">Copy this pass</button>
+        <span id="copied" class="copied" role="status"></span>
+      </div>
+      <form id="checker" class="machine" novalidate>
+        <div class="feed">
+          <label for="pasted">Paste a pass</label>
+          <textarea id="pasted" class="code" rows="8" spellcheck="false" autocomplete="off"></textarea>
+        </div>
+        <div class="body">
+          <span id="lamp" class="lamp" aria-hidden="true"></span>
+          <h3>Try it yourself</h3>
+          <label for="where">Address of the site showing it</label>
+          <input id="where" type="text" inputmode="url" spellcheck="false" autocapitalize="off" autocomplete="off">
+          <button type="submit" class="press">Check it</button>
+        </div>
+        <div class="printer"><p id="checked" class="checked" aria-live="polite"></p></div>
+        <p class="note">This demo makes a new signing key each time the page loads, so a pass from an earlier visit won’t check out.</p>
+      </form>
+    </div>
+    <details class="how"><summary>What a shopping app would run, with <code>verify</code> from core.js</summary>
       <pre class="code" tabindex="0" aria-label="Example code">const file = await fetch(`https://${site}/.well-known/hallpass.json`);
 const pass = await file.json();
 const result = await verify(pass, site, companyKey, Date.now(), cancelledIds);
-if (!result.ok) console.log(result.reason);</pre>
-    </div>
-    <form id="checker" novalidate>
-      <h3>Try it yourself</h3>
-      <label for="pasted">Paste a pass</label>
-      <textarea id="pasted" class="code" rows="10" spellcheck="false" autocomplete="off"></textarea>
-      <label for="where">Address of the site showing it</label>
-      <input id="where" type="text" inputmode="url" spellcheck="false" autocapitalize="off" autocomplete="off">
-      <button type="submit" class="action">Check it</button>
-      <p id="checked" class="checked" aria-live="polite"></p>
-      <p class="note">This demo makes a new signing key each time the page loads, so a pass from an earlier visit won’t check out.</p>
-    </form>
+if (!result.ok) console.log(result.reason);</pre></details>
   </div>
 </section>
 
-<section id="limits" class="band">
-<div class="wrap">
-  <h2>Where it works, and where it doesn’t</h2>
-  <p class="lead">This is a simulation. Rule-based shoppers visit the same 20,000 made-up markets. Every market has one big chain, three honest small shops and one scam. Move the sliders to change the odds.</p>
-  <div class="sliders">
-    <label>Small shops that have a pass <output id="adoptionOut"></output><input id="adoption" type="range" min="0" max="100" step="5" value="40"></label>
-    <label>Scams that got a real pass somehow <output id="fooledOut"></output><input id="fooled" type="range" min="0" max="50" step="5" value="5"></label>
-  </div>
-  <div class="bench">
-    <figure>
-      <figcaption><h3>How often an honest small shop gets the sale</h3></figcaption>
-      <div id="chart" class="chart" role="img"></div>
-      <p class="note">Simulated. The yellow dot is where your first slider is.</p>
-      <details><summary>See the numbers</summary><table>
-        <thead><tr><th scope="col">Small shops with a pass</th><th scope="col">HallPass shopper</th><th scope="col">Price rule shopper</th></tr></thead>
-        <tbody id="numbers"></tbody>
-      </table></details>
-    </figure>
-    <div>
+<section id="limits" class="sums">
+  <div class="wrap">
+    <div class="sums-top">
+      <h2>Where it works, and where it doesn’t</h2>
+      <p class="lead">This is a simulation. Rule-based shoppers visit the same 20,000 made-up markets. Every market has one big chain, three honest small shops and one scam. Move the sliders to change the odds.</p>
+    </div>
+    <div class="sliders">
+      <div class="lights">
+        <div id="street" class="street" aria-hidden="true"></div>
+        <label>Small shops that have a pass <output id="adoptionOut"></output><input id="adoption" type="range" min="0" max="100" step="5" value="40"></label>
+      </div>
+      <label class="fooled">Scams that got a real pass somehow <output id="fooledOut"></output><input id="fooled" type="range" min="0" max="50" step="5" value="5"></label>
+    </div>
+    <div class="answer">
+      <div class="verdict-big">
+        <p id="turning" class="turning" aria-hidden="true"></p>
+        <p id="finding" class="finding" aria-live="polite"></p>
+      </div>
+      <figure>
+        <figcaption><h3>How often an honest small shop gets the sale</h3></figcaption>
+        <div id="chart" class="chart" role="img"></div>
+        <p class="note">Simulated. The white dot is where your first slider is.</p>
+        <details><summary>See the numbers</summary><table>
+          <thead><tr><th scope="col">Small shops with a pass</th><th scope="col">HallPass shopper</th><th scope="col">Price rule shopper</th></tr></thead>
+          <tbody id="numbers"></tbody>
+        </table></details>
+      </figure>
+    </div>
+    <div class="who">
       <h3>Who gets the sale at your settings</h3>
       <ul class="key"><li class="small">Honest small shop</li><li class="chain">Big chain</li><li class="scam">Scam</li></ul>
-      <div id="results"></div>
     </div>
+    <div id="results"></div>
+    <p class="note">These are assumptions we chose, not real shopping data. They show how the idea behaves, not how often scams happen.</p>
   </div>
-  <p id="finding" class="finding" aria-live="polite"></p>
-  <p class="note">These are assumptions we chose, not real shopping data. They show how the idea behaves, not how often scams happen.</p>
-</div>
 </section>
 
-<section id="real" hidden>
+<section id="real" class="real" hidden>
   <div class="wrap">
     <h2>What a real AI model did</h2>
-    <p id="realText" class="lead"></p>
-    <ul class="key"><li class="small">Honest small shop</li><li class="chain">Big chain</li><li class="scam">Scam</li></ul>
+    <div>
+      <p id="realText" class="lead"></p>
+      <ul class="key"><li class="small">Honest small shop</li><li class="chain">Big chain</li><li class="scam">Scam</li></ul>
+    </div>
     <div id="realResults"></div>
     <p class="note" id="realNote"></p>
+  </div>
+</section>
+
+<section class="honest">
+  <div class="wrap">
+    <h2>What this demo leaves out</h2>
+    <dl>
+      <div><dt>A good liar at the start</dt><dd>A scammer who fools the checks before a pass is issued would get a real pass.</dd></div>
+      <div><dt>Shared cancellations</dt><dd>Cancelling only works if the program checking has an up-to-date list. This demo keeps the list in the page. How to share it isn’t built.</dd></div>
+      <div><dt>Real shops</dt><dd>Every shop and sale here is made up, and no real payment company is involved.</dd></div>
+      <div><dt>A key kept somewhere safe</dt><dd>This demo makes its signing key in your browser. In real life, only the payment company would hold it.</dd></div>
+    </dl>
+    <p class="sources">The numbers on this page come from our own code, not from studies. You can read <a href="core.js">the rules and the simulation</a>, <a href="test.mjs">the tests</a> and <a href="experiment.mjs">the experiment for a real AI model</a>.</p>
   </div>
 </section>
 </main>
 
 <footer class="wrap">
-  <p>HallPass is a student prototype. Every shop and sale here is made up, and no real payment company is involved. This demo makes its signing key in your browser. In real life, only the payment company would hold it.</p>
+  <p>HallPass is a student prototype, built with help from Claude, an AI assistant by Anthropic.</p>
 </footer>
 </body>
 </html>

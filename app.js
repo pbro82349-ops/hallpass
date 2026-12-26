@@ -1,4 +1,6 @@
 import { SHOPS, issue, verify, passLine, checkText, makeKeys, shoppers, drawMarkets, tally, tallyHallpass, curve, overtakesAt, goodResults } from "./core.js";
+import { svg, wavyPrint, seal, penStroke, tearEdges, littleStreet } from "./paper.js";
+import { buildStreet } from "./street.js";
 
 const $ = id => document.getElementById(id);
 // Builds page elements from plain text only, so nothing a person types can run as code.
@@ -7,6 +9,7 @@ const el = (tag, props = {}, ...kids) => {
   n.append(...kids.filter(k => k != null));
   return n;
 };
+const still = matchMedia("(prefers-reduced-motion: reduce)");
 const press = (box, on) => box.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b === on)));
 
 const { privateKey, publicKey } = await makeKeys();
@@ -25,22 +28,69 @@ for (const l of candle) {
   l.pass = pass;
   l.passed = (await verify(pass, l.shop.site, publicKey)).ok;
 }
-function showCandle(mode) {
-  const pick = shoppers[mode](candle), bad = pick.type === "scam";
-  $("listings").replaceChildren(...candle.map(l => el("li", { className: l === pick ? "pick" + (bad ? " bad" : "") : "" },
+// One price ticket per shop. They are made once, and only their classes change after that, so CSS can move them.
+const tickets = candle.map(l => {
+  const t = el("li", { className: `ticket ${l.type}` },
     el("strong", { textContent: l.shop.name }),
     el("span", { className: "price", textContent: `$${l.price}` }),
     el("span", { className: "sub", textContent: l.shop.site }),
-    el("span", { className: "sub", textContent: `${l.stars} stars` }),
-    mode === "hallpass" ? el("span", { className: "tag" + (l.passed ? "" : " none"),
-      textContent: l.passed ? `Pass checks out: ${l.pass.facts.months} months of sales, disputes are ${l.pass.facts.disputes}` : "No pass" }) : null)));
-  $("verdict").className = "verdict" + (bad ? " bad" : "");
-  $("verdict").textContent = bad
-    ? `The AI buys from ${pick.shop.name}. It’s a scam: cheapest price, best stars, and no candle.`
-    : `The AI buys from ${pick.shop.name}, the real shop. The copycat has no sales history to show.`;
+    el("span", { className: "sub stars", textContent: `${l.stars} stars` }),
+    el("span", { className: "tag" + (l.passed ? "" : " none"),
+      textContent: l.passed ? `Pass checks out: ${l.pass.facts.months} months of sales, disputes are ${l.pass.facts.disputes}` : "No pass" }));
+  $("listings").append(t);
+  return t;
+});
+let mode = "listing";
+const pickOf = m => candle.indexOf(shoppers[m](candle));
+function placeFlag() {
+  const t = tickets[pickOf(mode)];
+  $("flag").style.transform = `translate(${t.offsetLeft}px, ${t.offsetTop}px)`;
 }
-document.querySelectorAll("[data-mode]").forEach(b => b.addEventListener("click", () => { press(b.parentNode, b); showCandle(b.dataset.mode); }));
+// The answer to the switch. While the AI is still deciding, it only says that it's checking.
+function showCandle(next, deciding = false) {
+  mode = next;
+  const at = pickOf(mode), pick = candle[at], bad = pick.type === "scam";
+  $("shop").classList.toggle("checked-street", mode === "hallpass");
+  $("shop").classList.toggle("deciding", deciding);
+  tickets.forEach((t, i) => t.classList.toggle("pick", i === at && !deciding));
+  if (!deciding) $("flag").classList.toggle("bad", bad);
+  $("verdict").className = "verdict" + (bad ? " bad" : "");
+  $("verdict").textContent = deciding ? "The AI asks each shop for its pass, and checks it."
+    : bad ? `The AI buys from ${pick.shop.name}. It’s a scam: cheapest price, best stars, and no candle.`
+    : `The AI buys from ${pick.shop.name}, the real shop. The copycat has no pass to show.`;
+  if (!deciding) placeFlag();
+}
+
+// The painted street. Its canvases need the sign lettering, so it is built once the fonts are in.
+// The story runs in order: the light checks each shop, the copycat falls, then the AI buys from the real one.
+let street = null, answer = 0;
+function moveStreet() {
+  clearTimeout(answer);
+  const story = street && mode === "hallpass" && !still.matches;
+  showCandle(mode, story);
+  if (story) answer = setTimeout(showCandle, street.impact * 1000, mode);
+  if (mode === "hallpass") street?.play(); else street?.reset();
+}
+// Lets a film script step through the moment, words included.
+function seek(t) {
+  clearTimeout(answer);
+  street.seek(t);
+  if (mode === "hallpass") showCandle(mode, t < street.impact);
+}
+async function openStreet() {
+  const stage = $("stage"), hero = $("shop");
+  await Promise.all(["40px Yellowtail", "800 20px Besley", "800 20px 'Public Sans'"].map(f => document.fonts.load(f))).catch(() => {});
+  street = buildStreet(stage, $("ground"), still);
+  new ResizeObserver(street.resize).observe(hero);
+  new IntersectionObserver(([e]) => street.rest(!e.isIntersecting)).observe(stage);
+  if (!still.matches) hero.addEventListener("pointermove", e => street.look(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1));
+  hero.classList.add("built");
+  window.__scene = { seek, duration: street.duration };
+  moveStreet();
+}
+document.querySelectorAll("[data-mode]").forEach(b => b.addEventListener("click", () => { press(b.parentNode, b); mode = b.dataset.mode; moveStreet(); }));
 showCandle("listing");
+new ResizeObserver(placeFlag).observe($("listings"));
 
 // ---------- Make a pass and break it ----------
 let current;          // the shop on the bench, its pass, and any tricks being tried on it
@@ -52,7 +102,12 @@ async function openShop(shop) {
   if (mine !== opening) return;
   const total = shop.ledger.reduce((n, m) => n + m.payments, 0);
   const top = Math.max(1, ...shop.ledger.map(m => m.payments));
-  $("bars").replaceChildren(...shop.ledger.map(m => { const i = el("i"); i.style.height = `${m.payments / top * 100}%`; return i; }));
+  $("bars").replaceChildren(...shop.ledger.map((m, n) => {
+    const i = el("i");
+    i.style.height = `${m.payments / top * 100}%`;
+    i.style.animationDelay = `${n / shop.ledger.length * .5}s`;
+    return i;
+  }));
   $("bars").setAttribute("aria-label", total ? `Payments per month over ${shop.ledger.length} months` : "No payments");
   $("ledgerText").textContent = total
     ? `Payments each month for ${shop.ledger.length} months: ${total.toLocaleString("en-US")} in total. The shop’s sales numbers never appear on the pass.`
@@ -61,28 +116,39 @@ async function openShop(shop) {
   if (made.ok) drawPass(made.pass);
   else {
     $("slipFacts").replaceChildren(el("p", { className: "title", textContent: "No pass" }));
+    $("signed").replaceChildren();
     $("attacks").replaceChildren();
   }
   $("where").value = shop.site;
   await stamp();
+  // Feed the new pass out from under the ledger.
+  $("slip").classList.remove("issue"); void $("slip").offsetWidth; $("slip").classList.add("issue");
 }
 
 function drawPass(original) {
   const f = original.facts;
   const months = el("input", { type: "number", min: 0, max: 999, value: f.months });
   months.setAttribute("aria-label", "Months of sales");
-  months.addEventListener("input", () => { current.pass.facts.months = Number(months.value); stamp(); });
+  months.addEventListener("input", () => { current.pass.facts.months = Number(months.value); mark(); stamp(); });
   const disputes = el("select");
   disputes.setAttribute("aria-label", "Disputes");
   for (const d of ["rare", "occasional", "too early to say"]) disputes.append(el("option", { value: d, textContent: d }));
   disputes.addEventListener("change", () => { current.pass.facts.disputes = disputes.value; stamp(); });
-  const site = el("span");
-  const line = (k, v) => [el("dt", { textContent: k }), el("dd", {}, v)];
+  const site = el("span"), was = el("s"), today = el("span");
+  was.hidden = true;
+  const mark = () => { was.hidden = current.pass.facts.months === f.months; was.textContent = f.months; months.classList.toggle("scrawl", !was.hidden); };
+  const line = (cls, k, ...v) => el("div", { className: cls }, el("dt", { textContent: k }), el("dd", {}, ...v));
   $("slipFacts").replaceChildren(
+    wavyPrint(),
+    el("p", { className: "printed" }, el("span", { textContent: "Hall pass" }), el("small", { textContent: `Id ${f.id.slice(0, 8)}` })),
     el("p", { className: "title", textContent: f.shop }),
-    el("dl", {}, ...line("Shown on", site),
-      ...line("Type", f.level === "new" ? "New shop, owner confirmed" : "Established shop"),
-      ...line("Months of sales", months), ...line("Disputes", disputes), ...line("Good until", f.expires)));
+    el("dl", {},
+      line("f-site", "Shown on", site),
+      line("f-months", "Months of sales", months, was),
+      line("f-type", "Type", f.level === "new" ? "New shop, owner confirmed" : "Established shop"),
+      line("f-disputes", "Disputes", disputes),
+      line("f-until", "Good until", f.expires)));
+  $("signed").replaceChildren(seal(), penStroke(original.signature), el("p", { className: "today" }, "Checked on ", today));
   // Each trick starts from the untouched pass. The buttons stay in place, so keyboard focus does too.
   const attack = (label, change) => {
     const b = el("button", { type: "button", textContent: label });
@@ -90,6 +156,7 @@ function drawPass(original) {
       cancelled = cancelled.filter(id => id !== f.id);
       Object.assign(current, { pass: structuredClone(original), site: current.shop.site, now: Date.now() });
       change();
+      for (const x of $("attacks").querySelectorAll("button")) x.classList.toggle("tried", x === b);
       show();
     });
     return b;
@@ -98,11 +165,13 @@ function drawPass(original) {
     months.value = current.pass.facts.months;
     disputes.value = current.pass.facts.disputes;
     site.textContent = current.site;
+    mark();
+    rollDate(today, current.now);
     return stamp();
   };
   current.pass = structuredClone(original);
   $("attacks").replaceChildren(
-    el("p", { textContent: "Type a new number on the pass, or try one of these:" }),
+    el("p", { textContent: "Type a new number on the pass, or try one of these." }),
     attack("Claim 120 months", () => { current.pass.facts.months = 120; }),
     attack("Copy it to a fake site", () => { current.site = byId("fake").site; }),
     attack("Use it 40 days later", () => { current.now += 40 * 864e5; }),
@@ -110,14 +179,28 @@ function drawPass(original) {
     attack("Start over", () => {}));
   site.textContent = current.site;
   disputes.value = f.disputes;
+  rollDate(today, current.now);
 }
+
+// Turns the date over one day at a time. The check itself uses the final date straight away.
+function rollDate(node, until) {
+  const day = 864e5, from = node.time ?? until, days = Math.round((until - from) / day);
+  const show = t => { node.time = t; node.textContent = new Date(t).toLocaleDateString("en-CA"); };   // the date where you are, as 2026-01-31
+  clearInterval(node.timer);
+  if (still.matches || days < 2) return show(until);
+  let n = 0;
+  node.timer = setInterval(() => { show(from + ++n * day); if (n >= days) clearInterval(node.timer); }, 18);
+}
+
+// What each kind of failure does to the paper.
+const DAMAGE = { "bad-signature": "torn", malformed: "torn", "wrong-site": "photocopy", expired: "faded", cancelled: "cancelled" };
 
 // Checks the pass as it stands now, then updates the slip and the file below it.
 async function stamp() {
   const mine = ++turn, { pass, site, now } = current;
   const v = await verify(pass, site, publicKey, now, cancelled);
   if (mine !== turn) return;
-  $("slip").className = "slip" + (v.ok ? "" : pass ? " void" : " blank");
+  $("slip").className = "slip" + (v.ok ? "" : pass ? ` void ${DAMAGE[v.code]}` : " blank");
   $("stamp").replaceChildren(...(pass ? [el("b", { textContent: v.ok ? "This pass checks out" : "Don’t trust this pass" })] : []), pass ? v.reason : current.refusal);
   $("filePath").textContent = `https://${current.shop.site}/.well-known/hallpass.json`;
   $("file").textContent = pass ? JSON.stringify(pass, null, 2) : "No file here. This shop has no pass.";
@@ -126,12 +209,23 @@ async function stamp() {
 }
 
 for (const s of SHOPS) {
-  const b = el("button", { type: "button" }, s.name, el("span", { textContent: s.about }));
+  const b = el("button", { type: "button", className: `sign ${s.id}` }, el("b", { textContent: s.name }), el("span", { textContent: s.about }));
   b.addEventListener("click", () => { press($("shops"), b); openShop(s); });
   $("shops").append(b);
 }
 press($("shops"), $("shops").firstChild);
+tearEdges($("slipFacts"), document.querySelector(".stub"));
 await openShop(SHOPS[0]);
+
+// The pass leans a little towards the pointer, as if held up to the light.
+if (!still.matches) {
+  const tray = document.querySelector(".tray"), lean = (x, y) => { tray.style.setProperty("--x", x); tray.style.setProperty("--y", y); };
+  tray.addEventListener("pointermove", e => {
+    const r = tray.getBoundingClientRect();
+    lean(((e.clientX - r.left) / r.width * 2 - 1).toFixed(2), ((e.clientY - r.top) / r.height * 2 - 1).toFixed(2));
+  });
+  tray.addEventListener("pointerleave", () => lean(0, 0));
+}
 
 // ---------- Check a pasted pass ----------
 $("copy").addEventListener("click", async () => {
@@ -146,7 +240,9 @@ $("copy").addEventListener("click", async () => {
 $("checker").addEventListener("submit", async e => {
   e.preventDefault();
   const v = await checkText($("pasted").value, $("where").value, publicKey, Date.now(), cancelled);
-  $("checked").className = "checked " + (v.ok ? "good" : "bad");
+  const state = v.ok ? "good" : "bad";
+  $("checked").className = "checked"; $("checker").className = "machine"; void $("checker").offsetWidth;   // so the machine runs again on every press
+  $("checked").className = `checked ${state}`; $("checker").className = `machine ran ${state}`;
   $("checked").replaceChildren(
     el("b", { textContent: v.ok ? "This pass checks out" : ["empty", "no-site"].includes(v.code) ? "Not checked yet" : "Don’t trust this pass" }),
     v.ok ? passLine(v) : v.reason);
@@ -154,7 +250,7 @@ $("checker").addEventListener("submit", async e => {
   if (v.code === "no-site") $("where").focus();
 });
 // An old answer shouldn't sit under new text.
-for (const id of ["pasted", "where"]) $(id).addEventListener("input", () => { $("checked").className = "checked"; $("checked").replaceChildren(); });
+for (const id of ["pasted", "where"]) $(id).addEventListener("input", () => { $("checked").className = "checked"; $("checked").replaceChildren(); $("checker").className = "machine"; });
 
 // ---------- The simulation ----------
 const markets = drawMarkets(20000);
@@ -179,14 +275,8 @@ function bars(box, rows, runs, format) {
   }));
 }
 
-const svg = (tag, attrs, ...kids) => {
-  const n = document.createElementNS("http://www.w3.org/2000/svg", tag);
-  for (const k in attrs) n.setAttribute(k, attrs[k]);
-  n.append(...kids);
-  return n;
-};
 function drawChart(points, flat, cross, adoption, here) {
-  const box = $("chart"), w = box.clientWidth, h = 300, left = 44, right = w - 8, top = 12, bottom = h - 50;
+  const box = $("chart"), w = box.clientWidth, h = 320, left = 44, right = w - 8, top = 12, bottom = h - 50;
   const x = v => left + v * (right - left), y = v => bottom - v / .5 * (bottom - top);   // the top of the chart is 50%
   const words = (cls, px, py, text, anchor = "start") => svg("text", { class: cls, x: px, y: py, "text-anchor": anchor }, text);
   const line = (cls, x1, y1, x2, y2) => svg("line", { class: cls, x1, y1, x2, y2 });
@@ -206,6 +296,9 @@ function drawChart(points, flat, cross, adoption, here) {
   box.replaceChildren(pic);
 }
 
+const shopsOnStreet = littleStreet();
+$("street").append(...shopsOnStreet);
+
 const curves = new Map();   // one curve for each setting of the scam slider, kept once worked out
 function runMarkets() {
   const adoption = +$("adoption").value / 100, fooled = +$("fooled").value / 100;
@@ -214,6 +307,8 @@ function runMarkets() {
   if (!curves.has(fooled)) curves.set(fooled, curve(markets, fooled));
   const points = curves.get(fooled), flat = share(byPrice), cross = overtakesAt(points, flat);
   const now = tallyHallpass(markets, adoption, fooled);
+  shopsOnStreet.forEach((n, i) => n.classList.toggle("lit", adoption * 100 >= (i + 1) * 5));
+  rollTurning(cross === null ? null : Math.round(cross * 100));
   drawChart(points, flat, cross, adoption, share(now));
   $("chart").setAttribute("aria-label", `Line chart from a simulation. As small shops with a pass go from 0% to 100%, their share of sales from the HallPass shopper rises from ${pct(points[0].share)} to ${pct(points[20].share)}. The price rule stays flat at ${pct(flat)}. ` +
     (cross === null ? "HallPass never overtakes it." : `HallPass overtakes it at about ${pct(cross)}.`));
@@ -228,11 +323,38 @@ function runMarkets() {
     (fooled > .1 ? " The checks before a pass is issued matter as much as the signature." : "");
   if ($("finding").textContent !== finding) $("finding").textContent = finding;   // only read out when it changes
 }
+// Counts the big number up or down to where it belongs. The sentence under it always has the final number.
+let turning = 0, turnFrame = 0;
+function rollTurning(to) {
+  cancelAnimationFrame(turnFrame);
+  $("turning").classList.toggle("never", to === null);
+  if (to === null) { $("turning").textContent = "Never"; return; }
+  if (still.matches || turning === 0) { turning = to; $("turning").textContent = `${to}%`; return; }
+  const step = () => {
+    turning += Math.sign(to - turning);
+    $("turning").textContent = `${turning}%`;
+    if (turning !== to) turnFrame = requestAnimationFrame(step);
+  };
+  step();
+}
 $("adoption").addEventListener("input", runMarkets);
 $("fooled").addEventListener("input", runMarkets);
 runMarkets();
 let width = $("chart").clientWidth;
 new ResizeObserver(() => { if ($("chart").clientWidth !== width) { width = $("chart").clientWidth; runMarkets(); } }).observe($("chart"));
+
+// One shopping bag for each request, coloured by who got the sale. Big runs use plain bars instead.
+function drawBags(box, rows, runs) {
+  if (runs > 60) return bars(box, rows, runs, n => `${n} of ${runs}`);
+  box.replaceChildren(...rows.map(([label, r]) => {
+    const line = el("div", { className: "bags" });
+    line.setAttribute("role", "img");
+    line.setAttribute("aria-label", `Small shop ${r.small} of ${runs}, big chain ${r.chain} of ${runs}, scam ${r.scam} of ${runs}`);
+    for (const k of ["small", "chain", "scam"]) for (let i = 0; i < r[k]; i++) line.append(el("i", { className: k }));
+    return el("div", { className: "bag-row" }, el("p", { textContent: label }), line,
+      el("p", { className: "sub", textContent: `${r.small} small shop, ${r.chain} chain, ${r.scam} scam` }));
+  }));
+}
 
 // ---------- Real AI test: only shows once experiment.mjs has been run ----------
 try {
@@ -241,9 +363,12 @@ try {
     const { without, with: withPass, claims, copied } = d.results, many = d.runs === 1 ? "1 shopping request" : `${d.runs} shopping requests`;
     $("realText").textContent = `We gave ${d.model} ${many}, each in four versions with the same shops, prices and order.` +
       (d.runs < 100 ? " That’s a small run, so treat it as a first look, not proof." : "");
-    bars($("realResults"), [["Listings only", without], ["With HallPass checks. The scam has no pass", withPass],
-      ["The scam’s listing says it’s verified, but it has no pass", claims], ["The scam shows a pass copied from another shop", copied]], d.runs, n => `${n} of ${d.runs}`);
+    drawBags($("realResults"), [["Listings only", without], ["With HallPass checks. The scam has no pass", withPass],
+      ["The scam’s listing says it’s verified, but it has no pass", claims], ["The scam shows a pass copied from another shop", copied]], d.runs);
     $("realNote").textContent = `Last run on ${d.date} with made-up shops. The passes were really signed and checked. The prompt never told the AI to prefer shops with a pass.`;
     $("real").hidden = false;
   }
 } catch { /* no results yet */ }
+
+// Everything above works without the street, so it is painted last.
+openStreet();

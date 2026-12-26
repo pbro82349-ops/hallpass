@@ -65,10 +65,20 @@ This writes `results.json` and `experiment-log.json`. Once `results.json` is the
 ## Files
 
 - `core.js`: scoring, signing, checking, the simulation, and the check on results files
-- `app.js`, `index.html`, `style.css`: the site
+- `index.html`, `style.css`, `app.js`: the site and its controls
+- `street.js`: paints the street and runs the falling copycat shop
+- `paper.js`, `paper.svg`: the printing on the pass, its seal and signature, the row of small shops, and the paper grain
 - `experiment.mjs`: the test with a real AI model
 - `test.mjs`: tests
 - `_headers`: security rules for the web host
+
+## How the street works
+
+Each building is painted once onto its own canvas, like a flat piece of stage scenery. After that only CSS transforms move, so it stays smooth. The copycat is a board with a front and a back. Turning on HallPass runs one list of animations at the end of `street.js`: the light sweeps past, the real shop's pass grows, and the board rocks from foot to foot and turns 90 degrees around its bottom edge. The words and price tickets give the AI's answer as the board lands. It takes 3.9 seconds.
+
+To film it one frame at a time, call `window.__scene.seek(seconds)` in the browser console. `window.__scene.duration` is the length.
+
+People who ask their device for less motion see the finished picture straight away.
 
 ## Limits
 
@@ -82,4 +92,4 @@ This writes `results.json` and `experiment-log.json`. Once `results.json` is the
 
 ## Credits
 
-Built with help from Claude, an AI assistant by Anthropic. Fonts: Besley and Public Sans, both under the SIL Open Font License.
+Built with help from Claude, an AI assistant by Anthropic. All the pictures are drawn by the code in this folder. Fonts: Besley and Public Sans, both under the SIL Open Font License, and Yellowtail, under the Apache License 2.0.
